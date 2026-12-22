@@ -1,5 +1,18 @@
 # Zao Drive
 
+[Download Zao Drive](https://github.com/javelinmaxx/J-SONIC-ZaoDrive/releases/latest) · [Suite](https://github.com/javelinmaxx/J-SONIC-Processor-Suite) · [Build guide](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/blob/master/docs/BUILDING.md)
+
+Build this project in the suite at `projects/ZaoDrive`. The parent checkout provides
+JUCE, shared DSP and UI components, and plugin versions. Run build commands from
+the suite root.
+
+```sh
+git clone --recurse-submodules --shallow-submodules --depth 1 https://github.com/javelinmaxx/J-SONIC-Processor-Suite.git
+cd J-SONIC-Processor-Suite
+cmake -S projects/ZaoDrive -B build/ZaoDrive -DCMAKE_BUILD_TYPE=Release
+cmake --build build/ZaoDrive --config Release --target ZaoDrive_VST3
+```
+
 Zao Drive is the fourth J-SONIC plugin in this repository, with a common-emitter
 BJT overdrive, an op-amp feedback diode clipper, a diode shunt clipper,
 series-diode crossover distortion, and a table-based wavefolder. It shares Yinyang, Shun,
@@ -90,7 +103,7 @@ closed while Auto is enabled, keeping audio and preview calibration identical. W
 displayed shape rather than jumping.
 
 The optional **Transformer Stage** directly includes Yinyang's
-[`OversampledTransformer`](../Shared/DSP/OversampledTransformer.h)
+[`OversampledTransformer`](https://github.com/javelinmaxx/J-SONIC-Processor-Suite/blob/master/projects/Shared/DSP/OversampledTransformer.h)
 class. Core Drive and DC Bias have the same behavior, including hysteresis,
 frequency response, and filtering of generated distortion. The transformer
 stops processing once its Off fade finishes; re-enabling warms its delay before
