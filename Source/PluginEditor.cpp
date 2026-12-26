@@ -1,5 +1,4 @@
 #include "PluginEditor.h"
-#include "../../Shared/EditorScaling.h"
 #include "../../Shared/PanelSurface.h"
 #include "../../Shared/AnalogToggleHardware.h"
 #include "../../Shared/EditorTooltips.h"
@@ -188,7 +187,11 @@ ZaoDriveEditor::ZaoDriveEditor (ZaoDriveProcessor& p) : AudioProcessorEditor (&p
     };
     editorTooltips::setHint (model, modelLabel,
         "Selects BJT, op-amp feedback, diode shunt, crossover, or prerendered wavefolder distortion.");
-    editorScaling::enable (*this, designWidth, designHeight);
+    folding.enable (*this, p.parameters, designWidth, designHeight,
+    {
+        { "EXPECTED OUTPUT", {24,292,500,208}, 0, 11 },
+        { "TRANSFORMER", {24,514,300,152}, 0, 11, false, true }
+    });
     gpu.attach (*this);
     timerCallback();
     startTimerHz (30);
@@ -222,7 +225,7 @@ void ZaoDriveEditor::timerCallback()
     const auto s = processor.getSettings();
     updateInputControl (s.model);
     if (juce::roundToInt (model.getValue()) != s.model) model.setValue (s.model, juce::dontSendNotification);
-    const auto showing = isShowing();
+    const auto showing = isShowing() && folding.open (0);
     processor.setPreviewVisible (showing);
     if (! showing) return;
     const auto now = juce::Time::getMillisecondCounterHiRes();
@@ -230,7 +233,7 @@ void ZaoDriveEditor::timerCallback()
     if (updated) previewAnimation.setTarget (previewFrame, now);
     if (previewAnimation.advance (now) || updated)
         repaint (juce::Rectangle<float> (24, 292, 500, 208)
-            .transformedBy (editorScaling::transform (*this, designWidth, designHeight)).getSmallestIntegerContainer());
+            .transformedBy (folding.scale()).getSmallestIntegerContainer());
 }
 
 void ZaoDriveEditor::paintExpectedOutput (juce::Graphics& g)
@@ -275,7 +278,11 @@ void ZaoDriveEditor::paintExpectedOutput (juce::Graphics& g)
 void ZaoDriveEditor::paint (juce::Graphics& g)
 {
     g.fillAll (background);
-    g.addTransform (editorScaling::transform (*this, designWidth, designHeight));
+    folding.paint (g, [&] { paintContent (g); });
+}
+
+void ZaoDriveEditor::paintContent (juce::Graphics& g)
+{
     g.setGradientFill (juce::ColourGradient (background.brighter (0.02f), 0, 0,
                                             background.darker (0.06f), 0, designHeight, false));
     g.fillRect (0, 0, designWidth, designHeight);
@@ -288,7 +295,7 @@ void ZaoDriveEditor::paint (juce::Graphics& g)
     g.drawText ("OVERDRIVE CIRCUIT", 38, 101, 160, 18, juce::Justification::centredLeft);
     g.drawText ("TRANSFORMER STAGE", 38, 526, 270, 18, juce::Justification::centredLeft);
     g.drawText ("OUTPUT", 354, 526, 82, 18, juce::Justification::centredLeft);
-    paintExpectedOutput (g);
+    if (folding.open (0) && g.clipRegionIntersects ({24,292,500,208})) paintExpectedOutput (g);
 }
 
 void ZaoDriveEditor::resized()
@@ -315,7 +322,7 @@ void ZaoDriveEditor::resized()
     transformer.setBounds (240, knobCentreY - ZaoTransformerSwitch::pivotOffsetY, 62, 106);
     place (3, 350, 553, 80, 85);
     place (4, 438, 553, 80, 85);
-    const auto scale = editorScaling::transform (*this, designWidth, designHeight);
+    const auto scale = folding.scale();
     comparison.setBounds (24, 54, designWidth - 48, suitePresets::Strip::barHeight);
     comparison.setTransform (scale);
     titleHint.setTransform (scale);
@@ -323,4 +330,5 @@ void ZaoDriveEditor::resized()
     model.setTransform (scale); modelLabel.setTransform (scale);
     for (auto& slider : sliders) slider.setTransform (scale);
     for (auto& label : labels) label.setTransform (scale);
+    folding.layout();
 }

@@ -1,4 +1,5 @@
 #pragma once
+#include "../../Shared/CollapsiblePanel.h"
 #include "../../Shared/PresetStrip.h"
 #include "../../Shared/EditorDimming.h"
 #include "../../Shared/PluginGpuRenderer.h"
@@ -37,6 +38,8 @@ public:
     void resized() override;
     const std::array<float, 96>& getExpectedOutput() const noexcept { return previewAnimation.current().output; }
 private:
+    CollapsiblePanel folding;
+    void paintContent (juce::Graphics&);
     pluginGpu::Renderer gpu;
     static constexpr int designWidth = 548, designHeight = 690;
     void timerCallback() override;
